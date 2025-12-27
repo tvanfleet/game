@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Slugterra VR - The 99 Caverns</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --tazerling: #00e5ff; --infurnus: #ff5722; --boon-doc: #4caf50;
+            --enigmo: #9c27b0; --rammstone: #795548; --arachnet: #ffeb3b;
+            --ghoul-red: #c62828; --cavern-deep: #050510; --cavern-mid: #0d0d20;
+        }
+        html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Rajdhani', sans-serif; background: var(--cavern-deep); color: #fff; touch-action: none; }
+        #menu-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 30% 20%, rgba(0, 229, 255, 0.15) 0%, transparent 40%),
+                        radial-gradient(ellipse at 70% 80%, rgba(156, 39, 176, 0.12) 0%, transparent 35%),
+                        linear-gradient(180deg, var(--cavern-deep) 0%, var(--cavern-mid) 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000;
+            transition: opacity 0.8s ease-out, visibility 0.8s;
+        }
+        #menu-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .crystal-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .crystal-particle { position: absolute; width: 3px; background: linear-gradient(180deg, transparent, var(--tazerling), transparent); opacity: 0.4; animation: float-up 12s linear infinite; }
+        @keyframes float-up { 0% { transform: translateY(100vh) rotate(20deg); opacity: 0; } 10% { opacity: 0.4; } 90% { opacity: 0.4; } 100% { transform: translateY(-100px) rotate(-20deg); opacity: 0; } }
+        .main-logo { font-family: 'Orbitron', sans-serif; font-size: clamp(2.5rem, 12vw, 5rem); font-weight: 900; letter-spacing: 0.08em; background: linear-gradient(135deg, var(--tazerling) 0%, #fff 30%, var(--infurnus) 70%, var(--enigmo) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 30px rgba(0, 229, 255, 0.5)); animation: logo-shimmer 4s ease-in-out infinite; }
+        @keyframes logo-shimmer { 0%, 100% { filter: drop-shadow(0 0 30px rgba(0, 229, 255, 0.5)); } 50% { filter: drop-shadow(0 0 50px rgba(255, 87, 34, 0.6)); } }
+        .subtitle { font-family: 'Orbitron', sans-serif; font-size: clamp(0.8rem, 3vw, 1.2rem); letter-spacing: 0.5em; color: var(--infurnus); margin-top: 0.5rem; opacity: 0.9; }
+        .slug-carousel { display: flex; gap: 1.2rem; margin: 2rem 0; padding: 1rem; flex-wrap: wrap; justify-content: center; max-width: 600px; }
+        .slug-preview { width: 70px; height: 85px; background: linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%); border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .slug-preview:hover { transform: translateY(-8px) scale(1.08); border-color: var(--slug-clr); box-shadow: 0 15px 35px -5px var(--slug-clr); }
+        .slug-preview .icon { font-size: 2rem; margin-bottom: 0.3rem; }
+        .slug-preview .name { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; }
+        .menu-actions { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; max-width: 320px; padding: 0 1.5rem; }
+        .action-btn { font-family: 'Orbitron', sans-serif; font-size: 0.95rem; font-weight: 600; padding: 1rem 1.5rem; border: none; border-radius: 50px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.15em; transition: all 0.3s ease; }
+        .btn-vr { background: linear-gradient(135deg, var(--boon-doc) 0%, #1b5e20 100%); color: #fff; box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4); animation: vr-glow 2s ease-in-out infinite; }
+        @keyframes vr-glow { 0%, 100% { box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4); } 50% { box-shadow: 0 12px 40px rgba(76, 175, 80, 0.7); } }
+        .btn-play { background: linear-gradient(135deg, var(--tazerling) 0%, var(--enigmo) 100%); color: #fff; box-shadow: 0 8px 25px rgba(0, 229, 255, 0.35); }
+        .btn-secondary { background: transparent; border: 2px solid var(--infurnus); color: var(--infurnus); }
+        .btn-secondary:hover { background: var(--infurnus); color: #fff; }
+        .vr-status { margin-top: 1.2rem; font-size: 0.75rem; opacity: 0.7; text-align: center; }
+        .vr-status.ready { color: var(--boon-doc); opacity: 1; }
+        #loading-screen { position: fixed; inset: 0; background: var(--cavern-deep); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; }
+        #loading-screen.visible { display: flex; }
+        .loader-slug { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--tazerling), var(--enigmo)); animation: slug-morph 1.2s ease-in-out infinite; position: relative; }
+        .loader-slug::before { content: '⚡'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2.5rem; }
+        @keyframes slug-morph { 0%, 100% { border-radius: 50%; transform: scale(1) rotate(0deg); } 50% { border-radius: 40% 60% 60% 40%; transform: scale(1.1) rotate(180deg); } }
+        .loading-text { font-family: 'Orbitron', sans-serif; font-size: 1rem; margin-top: 2rem; letter-spacing: 0.3em; color: var(--tazerling); }
+        .loading-bar { width: 250px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 1.5rem; overflow: hidden; }
+        .loading-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--tazerling), var(--infurnus), var(--enigmo)); animation: load-progress 2.5s ease-out forwards; }
+        @keyframes load-progress { 0% { width: 0%; } 100% { width: 100%; } }
+        #game-canvas { width: 100%; height: 100%; display: none; }
+        #game-canvas.visible { display: block; }
+        #game-hud { position: fixed; top: 0; left: 0; width: 100%; padding: 1rem 1.5rem; display: none; justify-content: space-between; pointer-events: none; z-index: 100; }
+        #game-hud.visible { display: flex; }
+        .hud-cluster { display: flex; flex-direction: column; gap: 0.5rem; }
+        .hud-card { display: flex; align-items: center; gap: 0.7rem; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); padding: 0.5rem 1rem; border-radius: 25px; border: 1px solid rgba(255,255,255,0.08); }
+        .hud-icon { font-size: 1.1rem; }
+        .hud-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.6; }
+        .hud-value { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 600; }
+        .health-track { width: 120px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .health-fill { height: 100%; background: linear-gradient(90deg, var(--ghoul-red), var(--boon-doc)); transition: width 0.3s ease; }
+        #crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 50px; height: 50px; pointer-events: none; z-index: 100; display: none; }
+        #crosshair.visible { display: block; }
+        #crosshair svg { width: 100%; height: 100%; filter: drop-shadow(0 0 5px var(--tazerling)); }
+        #slug-belt { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); display: none; gap: 0.8rem; padding: 0.8rem 1.2rem; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); z-index: 100; }
+        #slug-belt.visible { display: flex; }
+        .belt-slot { width: 55px; height: 55px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.25s ease; position: relative; }
+        .belt-slot .slug-emoji { font-size: 1.6rem; }
+        .belt-slot .key-hint { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; background: rgba(0,0,0,0.8); border-radius: 4px; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif; }
+        .belt-slot:hover { transform: translateY(-5px); border-color: var(--tazerling); }
+        .belt-slot.active { border-color: var(--infurnus); background: rgba(255, 87, 34, 0.2); box-shadow: 0 0 20px rgba(255, 87, 34, 0.4); transform: translateY(-5px) scale(1.05); }
+        #damage-overlay { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(198, 40, 40, 0.5) 100%); pointer-events: none; z-index: 50; opacity: 0; transition: opacity 0.15s ease; }
+        #damage-overlay.flash { opacity: 1; }
+        .score-pop { position: fixed; font-family: 'Orbitron', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--boon-doc); text-shadow: 0 0 15px var(--boon-doc); pointer-events: none; z-index: 200; animation: pop-rise 1s ease-out forwards; }
+        @keyframes pop-rise { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-60px) scale(1.4); } }
+        #instructions-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; z-index: 3000; padding: 1rem; }
+        #instructions-modal.visible { display: flex; }
+        .modal-box { max-width: 550px; width: 100%; background: linear-gradient(145deg, rgba(13, 13, 32, 0.98) 0%, rgba(5, 5, 16, 0.99) 100%); border: 1px solid rgba(0, 229, 255, 0.25); border-radius: 20px; padding: 2rem; text-align: center; }
+        .modal-box h2 { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; color: var(--tazerling); margin-bottom: 1.5rem; }
+        .controls-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem; text-align: left; }
+        .control-row { display: flex; align-items: center; gap: 0.8rem; }
+        .key-badge { min-width: 50px; padding: 0.4rem 0.8rem; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; text-align: center; }
+        .control-label { font-size: 0.85rem; opacity: 0.85; }
+        .vr-controls-section { background: rgba(76, 175, 80, 0.1); border: 1px solid rgba(76, 175, 80, 0.3); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; }
+        .vr-controls-section h3 { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: var(--boon-doc); margin-bottom: 0.8rem; }
+        .vr-controls-section p { font-size: 0.85rem; opacity: 0.8; line-height: 1.5; }
+        .modal-close { font-family: 'Orbitron', sans-serif; padding: 0.7rem 2rem; background: var(--tazerling); border: none; border-radius: 25px; color: #000; font-weight: 600; cursor: pointer; }
+        #wave-announce { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Orbitron', sans-serif; font-size: 3rem; font-weight: 800; color: var(--infurnus); text-shadow: 0 0 30px var(--infurnus); pointer-events: none; z-index: 150; opacity: 0; }
+        #wave-announce.show { opacity: 1; animation: wave-pulse 0.5s ease-out; }
+        @keyframes wave-pulse { 0% { transform: translate(-50%, -50%) scale(0.5); } 50% { transform: translate(-50%, -50%) scale(1.1); } 100% { transform: translate(-50%, -50%) scale(1); } }
+        #game-over { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 4000; }
+        #game-over.visible { display: flex; }
+        #game-over h1 { font-family: 'Orbitron', sans-serif; font-size: 3rem; color: var(--ghoul-red); margin-bottom: 1rem; }
+        .final-stats { display: flex; gap: 2rem; margin-bottom: 2rem; }
+        .stat-box { text-align: center; }
+        .stat-box .value { font-family: 'Orbitron', sans-serif; font-size: 2rem; color: var(--tazerling); }
+        .stat-box .label { font-size: 0.8rem; opacity: 0.7; text-transform: uppercase; }
+        .restart-btn { font-family: 'Orbitron', sans-serif; padding: 1rem 3rem; background: linear-gradient(135deg, var(--tazerling), var(--enigmo)); border: none; border-radius: 30px; color: #fff; font-size: 1rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="loading-screen"><div class="loader-slug"></div><p class="loading-text">ENTERING THE CAVERNS</p><div class="loading-bar"><div class="loading-fill"></div></div></div>
+    <div id="menu-screen">
+        <div class="crystal-particles" id="particles-container"></div>
+        <div style="text-align:center;margin-bottom:1rem"><h1 class="main-logo">SLUGTERRA</h1><p class="subtitle">VR EXPERIENCE</p></div>
+        <div class="slug-carousel">
+            <div class="slug-preview" style="--slug-clr:var(--tazerling)"><span class="icon">⚡</span><span class="name">Tazerling</span></div>
+            <div class="slug-preview" style="--slug-clr:var(--infurnus)"><span class="icon">🔥</span><span class="name">Infurnus</span></div>
+            <div class="slug-preview" style="--slug-clr:var(--enigmo)"><span class="icon">💜</span><span class="name">Enigmo</span></div>
+            <div class="slug-preview" style="--slug-clr:var(--boon-doc)"><span class="icon">💚</span><span class="name">Boon Doc</span></div>
+            <div class="slug-preview" style="--slug-clr:var(--rammstone)"><span class="icon">🪨</span><span class="name">Rammstone</span></div>
+            <div class="slug-preview" style="--slug-clr:var(--arachnet)"><span class="icon">🕸️</span><span class="name">Arachnet</span></div>
+        </div>
+        <div class="menu-actions">
+            <button class="action-btn btn-vr" id="btn-enter-vr">🥽 Enter VR Mode</button>
+            <button class="action-btn btn-play" id="btn-start">▶ Play Desktop</button>
+            <button class="action-btn btn-secondary" id="btn-how">📖 How to Play</button>
+        </div>
+        <p class="vr-status" id="vr-status-text">Checking VR...</p>
+    </div>
+    <div id="instructions-modal">
+        <div class="modal-box">
+            <h2>⚡ SLUG SLINGER CONTROLS ⚡</h2>
+            <div class="controls-list">
+                <div class="control-row"><span class="key-badge">W A S D</span><span class="control-label">Move</span></div>
+                <div class="control-row"><span class="key-badge">MOUSE</span><span class="control-label">Look Around</span></div>
+                <div class="control-row"><span class="key-badge">CLICK</span><span class="control-label">Fire Slug</span></div>
+                <div class="control-row"><span class="key-badge">1 - 6</span><span class="control-label">Select Slug</span></div>
+                <div class="control-row"><span class="key-badge">SPACE</span><span class="control-label">Jump</span></div>
+                <div class="control-row"><span class="key-badge">SHIFT</span><span class="control-label">Sprint</span></div>
+            </div>
+            <div class="vr-controls-section">
+                <h3>🥽 META QUEST VR CONTROLS</h3>
+                <p><strong>Trigger:</strong> Fire slug &bull; <strong>Thumbstick:</strong> Move &bull; <strong>Point:</strong> Aim &bull; <strong>Grip:</strong> Switch slugs</p>
+            </div>
+            <button class="modal-close" id="btn-close-modal">GOT IT!</button>
+        </div>
+    </div>
+    <div id="game-canvas"></div>
+    <div id="game-hud">
+        <div class="hud-cluster">
+            <div class="hud-card"><span class="hud-icon">❤️</span><div class="health-track"><div class="health-fill" id="health-bar" style="width:100%"></div></div></div>
+            <div class="hud-card"><span class="hud-icon">🏆</span><span class="hud-label">Score</span><span class="hud-value" id="score-val">0</span></div>
+        </div>
+        <div class="hud-cluster" style="align-items:flex-end">
+            <div class="hud-card"><span class="hud-icon">🔥</span><span class="hud-label">Combo</span><span class="hud-value" id="combo-val">x1</span></div>
+            <div class="hud-card"><span class="hud-icon">🌊</span><span class="hud-label">Wave</span><span class="hud-value" id="wave-val">1</span></div>
+        </div>
+    </div>
+    <div id="crosshair"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="18" fill="none" stroke="rgba(0,229,255,0.4)" stroke-width="1"/><circle cx="25" cy="25" r="8" fill="none" stroke="rgba(0,229,255,0.6)" stroke-width="1.5"/><circle cx="25" cy="25" r="2" fill="rgba(0,229,255,0.9)"/><line x1="25" y1="2" x2="25" y2="12" stroke="rgba(0,229,255,0.7)" stroke-width="2"/><line x1="25" y1="38" x2="25" y2="48" stroke="rgba(0,229,255,0.7)" stroke-width="2"/><line x1="2" y1="25" x2="12" y2="25" stroke="rgba(0,229,255,0.7)" stroke-width="2"/><line x1="38" y1="25" x2="48" y2="25" stroke="rgba(0,229,255,0.7)" stroke-width="2"/></svg></div>
+    <div id="slug-belt">
+        <div class="belt-slot active" data-idx="0"><span class="slug-emoji">⚡</span><span class="key-hint">1</span></div>
+        <div class="belt-slot" data-idx="1"><span class="slug-emoji">🔥</span><span class="key-hint">2</span></div>
+        <div class="belt-slot" data-idx="2"><span class="slug-emoji">💜</span><span class="key-hint">3</span></div>
+        <div class="belt-slot" data-idx="3"><span class="slug-emoji">💚</span><span class="key-hint">4</span></div>
+        <div class="belt-slot" data-idx="4"><span class="slug-emoji">🪨</span><span class="key-hint">5</span></div>
+        <div class="belt-slot" data-idx="5"><span class="slug-emoji">🕸️</span><span class="key-hint">6</span></div>
+    </div>
+    <div id="damage-overlay"></div>
+    <div id="wave-announce"></div>
+    <div id="game-over">
+        <h1>GAME OVER</h1>
+        <div class="final-stats">
+            <div class="stat-box"><div class="value" id="final-score">0</div><div class="label">Score</div></div>
+            <div class="stat-box"><div class="value" id="final-wave">1</div><div class="label">Wave</div></div>
+            <div class="stat-box"><div class="value" id="final-slugs">0</div><div class="label">Slugs</div></div>
+        </div>
+        <button class="restart-btn" id="btn-restart">PLAY AGAIN</button>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const SLUGS=[{name:'Tazerling',color:0x00e5ff,damage:25,speed:2.5,effect:'electric',cooldown:300},{name:'Infurnus',color:0xff5722,damage:40,speed:2.0,effect:'fire',cooldown:500},{name:'Enigmo',color:0x9c27b0,damage:20,speed:2.2,effect:'confuse',cooldown:400},{name:'BoonDoc',color:0x4caf50,damage:15,speed:1.8,effect:'heal',cooldown:800},{name:'Rammstone',color:0x795548,damage:50,speed:1.5,effect:'knockback',cooldown:700},{name:'Arachnet',color:0xffeb3b,damage:18,speed:2.3,effect:'slow',cooldown:350}];
+        let state=0,score=0,health=100,combo=1,wave=1,selectedSlug=0,slugsFired=0,lastFire=0;
+        let vrSession=null,vrOK=false;
+        let scene,camera,renderer,clock;
+        let projectiles=[],enemies=[],crystals=[],particles=[];
+        let keys={},locked=false,euler=new THREE.Euler(0,0,0,'YXZ');
+        const $=id=>document.getElementById(id);
+        
+        function init(){
+            const c=$('particles-container');
+            for(let i=0;i<25;i++){const p=document.createElement('div');p.className='crystal-particle';p.style.left=Math.random()*100+'%';p.style.height=(40+Math.random()*80)+'px';p.style.animationDelay=Math.random()*12+'s';if(Math.random()>0.5)p.style.background='linear-gradient(180deg,transparent,#9c27b0,transparent)';c.appendChild(p);}
+            checkVR();setupEvents();
+        }
+        
+        async function checkVR(){
+            const s=$('vr-status-text');
+            if('xr'in navigator){try{vrOK=await navigator.xr.isSessionSupported('immersive-vr');s.textContent=vrOK?'✓ Meta Quest Ready!':'VR unavailable – Desktop mode';if(vrOK)s.classList.add('ready');}catch(e){s.textContent='Desktop mode';}}else{s.textContent='Desktop mode';}
+        }
+        
+        function setupEvents(){
+            $('btn-start').onclick=()=>startGame(false);
+            $('btn-enter-vr').onclick=()=>startGame(true);
+            $('btn-how').onclick=()=>$('instructions-modal').classList.add('visible');
+            $('btn-close-modal').onclick=()=>$('instructions-modal').classList.remove('visible');
+            $('btn-restart').onclick=restart;
+            document.querySelectorAll('.belt-slot').forEach(s=>s.onclick=()=>selectSlug(+s.dataset.idx));
+            onkeydown=e=>{keys[e.code]=true;if(e.code>='Digit1'&&e.code<='Digit6')selectSlug(+e.code[5]-1);if(e.code==='Escape'&&state===1)document.exitPointerLock();};
+            onkeyup=e=>keys[e.code]=false;
+            onmousemove=e=>{if(locked&&state===1){euler.setFromQuaternion(camera.quaternion);euler.y-=e.movementX*0.002;euler.x-=e.movementY*0.002;euler.x=Math.max(-Math.PI/2,Math.min(Math.PI/2,euler.x));camera.quaternion.setFromEuler(euler);}};
+            onclick=()=>{if(state===1){if(!locked)$('game-canvas').requestPointerLock();else fire();}};
+            document.onpointerlockchange=()=>locked=document.pointerLockElement===$('game-canvas');
+            onresize=()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}};
+        }
+        
+        function selectSlug(i){if(i<0||i>=6)return;selectedSlug=i;document.querySelectorAll('.belt-slot').forEach((s,j)=>s.classList.toggle('active',i===j));}
+        
+        async function startGame(vr){
+            state=0;$('menu-screen').classList.add('hidden');$('loading-screen').classList.add('visible');
+            score=0;health=100;combo=1;wave=1;slugsFired=0;projectiles=[];enemies=[];crystals=[];particles=[];
+            await new Promise(r=>setTimeout(r,2800));
+            initThree();buildWorld();spawnCrystals();spawnWave();
+            $('loading-screen').classList.remove('visible');$('game-canvas').classList.add('visible');$('game-hud').classList.add('visible');$('slug-belt').classList.add('visible');
+            if(!vr)$('crosshair').classList.add('visible');
+            state=1;announceWave();
+            if(vr&&vrOK){try{vrSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});renderer.xr.setSession(vrSession);setupVR();vrSession.onend=()=>location.reload();}catch(e){}}
+            animate();
+        }
+        
+        function restart(){$('game-over').classList.remove('visible');while(scene.children.length)scene.remove(scene.children[0]);renderer.dispose();$('game-canvas').innerHTML='';startGame(false);}
+        
+        function initThree(){
+            scene=new THREE.Scene();scene.background=new THREE.Color(0x050510);scene.fog=new THREE.FogExp2(0x050510,0.015);
+            camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,500);camera.position.set(0,1.6,5);
+            renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=true;renderer.shadowMap.enabled=true;
+            $('game-canvas').appendChild(renderer.domElement);clock=new THREE.Clock();
+            scene.add(new THREE.AmbientLight(0x1a1a3e,0.4));
+            const dl=new THREE.DirectionalLight(0x00e5ff,0.4);dl.position.set(10,25,10);dl.castShadow=true;scene.add(dl);
+            const b=new THREE.PointLight(0x00e5ff,0.8,40);b.position.set(-15,6,-20);scene.add(b);
+            const p=new THREE.PointLight(0x9c27b0,0.7,35);p.position.set(15,5,-25);scene.add(p);
+            const o=new THREE.PointLight(0xff5722,0.6,30);o.position.set(0,4,-35);scene.add(o);
+        }
+        
+        function buildWorld(){
+            const g=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({color:0x12121f,roughness:0.9}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
+            const rm=new THREE.MeshStandardMaterial({color:0x252540,roughness:0.85});
+            for(let i=0;i<30;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(4+Math.random()*6,1),rm);const a=(i/30)*Math.PI*2;r.position.set(Math.cos(a)*55,Math.random()*6,Math.sin(a)*55);r.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,0);r.castShadow=true;scene.add(r);}
+            for(let i=0;i<50;i++){const s=new THREE.Mesh(new THREE.ConeGeometry(0.4+Math.random()*0.6,3+Math.random()*5,6),rm);s.position.set((Math.random()-0.5)*90,18+Math.random()*8,(Math.random()-0.5)*90);s.rotation.x=Math.PI;scene.add(s);}
+            const pm=new THREE.MeshStandardMaterial({color:0x353550,roughness:0.75});
+            for(let i=0;i<12;i++){const pl=new THREE.Mesh(new THREE.CylinderGeometry(1.5+Math.random()*2.5,2+Math.random()*3,0.4+Math.random()*0.8,8),pm);pl.position.set((Math.random()-0.5)*50,0.2+Math.random()*4,(Math.random()-0.5)*50-15);pl.castShadow=true;scene.add(pl);}
+        }
+        
+        function spawnCrystals(){
+            const cols=[0x00e5ff,0xff69b4,0x9c27b0,0x4caf50,0xffeb3b,0xff5722];
+            for(let i=0;i<60;i++){const c=cols[Math.floor(Math.random()*cols.length)];const cr=new THREE.Mesh(new THREE.OctahedronGeometry(0.25+Math.random()*0.5,0),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0.6,roughness:0.15,metalness:0.9}));cr.position.set((Math.random()-0.5)*80,0.4+Math.random()*0.6,(Math.random()-0.5)*80);cr.rotation.set(Math.random(),Math.random(),Math.random());const l=new THREE.PointLight(c,0.25,6);l.position.copy(cr.position);scene.add(l);cr.userData={baseY:cr.position.y,phase:Math.random()*Math.PI*2};crystals.push(cr);scene.add(cr);}
+        }
+        
+        function createEnemy(pos){
+            const gr=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:0x1a1a2e,emissive:0x0a0a15,emissiveIntensity:0.3,roughness:0.6});
+            gr.add(new THREE.Mesh(new THREE.SphereGeometry(0.9,16,16),bm));
+            const em=new THREE.MeshStandardMaterial({color:0xc62828,emissive:0xc62828,emissiveIntensity:1.2});
+            const le=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8),em);le.position.set(-0.28,0.2,0.7);gr.add(le);
+            const re=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8),em);re.position.set(0.28,0.2,0.7);gr.add(re);
+            for(let i=0;i<8;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.4,4),bm);const a=(i/8)*Math.PI*2;sp.position.set(Math.cos(a)*0.65,0.5,Math.sin(a)*0.65);sp.rotation.x=-0.3;sp.rotation.z=a+Math.PI/2;gr.add(sp);}
+            gr.position.copy(pos);gr.userData={hp:60+wave*15,speed:0.018+wave*0.004,lastAtk:0,atkCD:Math.max(1200,2000-wave*100),slowed:false,slowEnd:0,confused:false,confEnd:0};
+            scene.add(gr);enemies.push(gr);
+        }
+        
+        function spawnWave(){const n=4+wave*2;for(let i=0;i<n;i++){const a=(i/n)*Math.PI*2,d=18+Math.random()*15;createEnemy(new THREE.Vector3(Math.cos(a)*d,1,Math.sin(a)*d-25));}}
+        function announceWave(){$('wave-announce').textContent='WAVE '+wave;$('wave-announce').classList.add('show');setTimeout(()=>$('wave-announce').classList.remove('show'),1500);}
+        
+        function fire(){
+            const now=Date.now(),slug=SLUGS[selectedSlug];if(now-lastFire<slug.cooldown)return;lastFire=now;slugsFired++;
+            if(slug.effect==='heal'){health=Math.min(100,health+15);updateHP(0);mkParticles(camera.position.clone(),slug.color,20);}
+            const sm=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),new THREE.MeshStandardMaterial({color:slug.color,emissive:slug.color,emissiveIntensity:0.9}));
+            sm.position.copy(camera.position);const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+            sm.userData={vel:dir.clone().multiplyScalar(slug.speed),dmg:slug.damage,fx:slug.effect,col:slug.color,life:0};
+            sm.add(new THREE.PointLight(slug.color,0.6,4));projectiles.push(sm);scene.add(sm);
+            $('crosshair').style.transform='translate(-50%,-50%) scale(1.25)';setTimeout(()=>$('crosshair').style.transform='translate(-50%,-50%) scale(1)',80);
+        }
+        
+        function mkParticles(pos,col,n=25){for(let i=0;i<n;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(0.04,4,4),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:1}));p.position.copy(pos);p.userData={vel:new THREE.Vector3((Math.random()-0.5)*0.35,Math.random()*0.25,(Math.random()-0.5)*0.35),life:0,maxLife:0.8+Math.random()*0.6};particles.push(p);scene.add(p);}}
+        function scorePop(pts){const p=document.createElement('div');p.className='score-pop';p.textContent='+'+(pts*combo);p.style.left=(innerWidth/2+(Math.random()-0.5)*120)+'px';p.style.top=(innerHeight/2-40)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000);}
+        function updateScore(pts){score+=pts*combo;$('score-val').textContent=score;}
+        function updateHP(d){health=Math.max(0,Math.min(100,health+d));$('health-bar').style.width=health+'%';if(d<0){$('damage-overlay').classList.add('flash');setTimeout(()=>$('damage-overlay').classList.remove('flash'),180);combo=1;$('combo-val').textContent='x1';}if(health<=0)gameOver();}
+        function gameOver(){state=2;$('game-hud').classList.remove('visible');$('crosshair').classList.remove('visible');$('slug-belt').classList.remove('visible');$('final-score').textContent=score;$('final-wave').textContent=wave;$('final-slugs').textContent=slugsFired;$('game-over').classList.add('visible');}
+        
+        function setupVR(){
+            const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
+            const bg=new THREE.CylinderGeometry(0.015,0.025,0.35,8),bm=new THREE.MeshStandardMaterial({color:0x00e5ff,metalness:0.8,roughness:0.3});
+            const b0=new THREE.Mesh(bg,bm);b0.rotation.x=-Math.PI/2;c0.add(b0);
+            const b1=new THREE.Mesh(bg,bm.clone());b1.rotation.x=-Math.PI/2;c1.add(b1);
+            c0.addEventListener('selectstart',fire);c1.addEventListener('selectstart',fire);
+            c0.addEventListener('squeezestart',()=>{selectedSlug=(selectedSlug+1)%6;selectSlug(selectedSlug);});
+            c1.addEventListener('squeezestart',()=>{selectedSlug=(selectedSlug+1)%6;selectSlug(selectedSlug);});
+            scene.add(c0);scene.add(c1);
+        }
+        
+        function update(dt){
+            if(state!==1)return;const now=Date.now();
+            crystals.forEach(c=>{c.position.y=c.userData.baseY+Math.sin(clock.elapsedTime*2+c.userData.phase)*0.08;c.rotation.y+=dt*0.4;});
+            for(let i=projectiles.length-1;i>=0;i--){
+                const p=projectiles[i];p.position.add(p.userData.vel);p.userData.life+=dt;
+                for(let j=enemies.length-1;j>=0;j--){
+                    const e=enemies[j];if(p.position.distanceTo(e.position)<1.3){
+                        e.userData.hp-=p.userData.dmg;mkParticles(p.position.clone(),p.userData.col,18);
+                        if(p.userData.fx==='slow'){e.userData.slowed=true;e.userData.slowEnd=now+3000;}
+                        if(p.userData.fx==='confuse'){e.userData.confused=true;e.userData.confEnd=now+2500;}
+                        if(p.userData.fx==='knockback'){const kd=new THREE.Vector3().subVectors(e.position,camera.position).normalize();e.position.add(kd.multiplyScalar(4));}
+                        if(e.userData.hp<=0){mkParticles(e.position.clone(),0xc62828,35);scene.remove(e);enemies.splice(j,1);updateScore(120);scorePop(120);combo=Math.min(combo+1,12);$('combo-val').textContent='x'+combo;}
+                        scene.remove(p);projectiles.splice(i,1);break;
+                    }
+                }
+                if(p.userData.life>6){scene.remove(p);projectiles.splice(i,1);}
+            }
+            enemies.forEach(e=>{
+                if(e.userData.slowed&&now>e.userData.slowEnd)e.userData.slowed=false;
+                if(e.userData.confused&&now>e.userData.confEnd)e.userData.confused=false;
+                let spd=e.userData.speed;if(e.userData.slowed)spd*=0.4;
+                const dir=new THREE.Vector3();
+                if(e.userData.confused)dir.set(Math.random()-0.5,0,Math.random()-0.5).normalize();
+                else{dir.subVectors(camera.position,e.position);dir.y=0;dir.normalize();}
+                e.position.add(dir.multiplyScalar(spd));e.lookAt(camera.position.x,e.position.y,camera.position.z);
+                if(e.position.distanceTo(camera.position)<2.5&&now-e.userData.lastAtk>e.userData.atkCD){updateHP(-12);e.userData.lastAtk=now;}
+            });
+            for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.position.add(p.userData.vel);p.userData.vel.y-=0.008;p.userData.life+=dt;p.material.opacity=1-(p.userData.life/p.userData.maxLife);if(p.userData.life>=p.userData.maxLife){scene.remove(p);particles.splice(i,1);}}
+            if(enemies.length===0){wave++;$('wave-val').textContent=wave;spawnWave();announceWave();}
+            if(!vrSession){
+                const spd=keys['ShiftLeft']?0.14:0.07;const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+                const rt=new THREE.Vector3();rt.crossVectors(fwd,new THREE.Vector3(0,1,0));
+                if(keys['KeyW'])camera.position.addScaledVector(fwd,spd);if(keys['KeyS'])camera.position.addScaledVector(fwd,-spd);
+                if(keys['KeyA'])camera.position.addScaledVector(rt,-spd);if(keys['KeyD'])camera.position.addScaledVector(rt,spd);
+            }
+        }
+        function animate(){renderer.setAnimationLoop(()=>{update(clock.getDelta());renderer.render(scene,camera);});}
+        init();
+    </script>
+</body>
+</html>
